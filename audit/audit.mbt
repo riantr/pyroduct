@@ -1,7 +1,7 @@
 ///|
 /// 自审计层（模型整理）。
 ///
-/// `riantr/moonbit_static_analysis@0.5.3` 的 `statecheck` 把状态机当程序读：
+/// `riantr/moonbit_static_analysis@0.6.1` 的 `statecheck` 把状态机当程序读：
 /// 三鉴——结构鉴（状态即绑定：每状态至少被一条迁移绑定、被进入一次、
 /// 从初始可达；终点可达）、类型鉴（注解即契约：触发落槽、无路必须说出口）、
 /// 行为鉴（历程抽象执行：每一步有触发承载）。「鉴」兼照镜与审察二义：
@@ -11,7 +11,7 @@
 /// 纯数据 `MachineSpec`，`run_audit` 过三鉴，`render_report` 出报告。
 ///
 /// 出处纪律：发现分两层——**已知设计**（无忆／无筹（原文：失忆／浑噩）
-/// 只出不进：从「忆起／预感」离开而不是被进入，`riantr/moonbit_static_analysis@0.5.3`
+/// 只出不进：从「忆起／预感」离开而不是被进入，`riantr/moonbit_static_analysis@0.6.1`
 /// 审计已验证并锁进
 /// 测试）与**未预期**（必须是零，回归绊线：三鉴新增发现即测试失败，
 /// 强制复审）。
@@ -26,6 +26,23 @@
 /// **都变了**。0.5.3 是**同一形状**：逐文件哈希比对 0.4.39 → 0.5.3，
 /// `statecheck.mbt` 仍**逐字节未变**（b4348fc6f42d），而 `report.mbt`、
 /// `core.mbt` 与 `moonfiles.mbt` **都变了**。
+///
+/// 0.6.1 是**第三种形状**：逐文件哈希比对 0.5.3 → 0.6.1（591 个文件），
+/// **527 个逐字节相同**，45 个变了，19 个新增——而这一轮**四个判据文件
+/// 一个都没变**：`statecheck.mbt`（b4348fc6f42d）、`report.mbt`
+/// （c10ebe28dc1a）、`core.mbt`（6f6ee3ef6d30）、`moonfiles.mbt`
+/// （a9225d1f3b84），连同四个 `.mbti` 接口，**八份全部逐字节未变**。
+/// 变的是**读的那一层**：`parser.mbt`／`ast.mbt`／`interp.mbt`／
+/// `pipeline.mbt`，外加新增的 `types/typegraph.mbt`。
+///
+/// 而它读的那一层，动的正是**本仓库自己的那一行**。0.5.3 读不了
+/// `evolution/gate.mbt:127` 那条**带类型标注的 `let` 模式**
+/// （`let (objective, causal) : (Objective, CausalPlan?) = match …`）：
+/// 实测 `PARTIAL`（读到第 127 行，之后 2 行没显示），于是该文件 204 行里
+/// 第 127 行以后的 77 行对分析器**不可见**——不可见的文件不是发现，是
+/// **沉默**。0.5.4 的 0640 增量补上了那个入口（分析器自己的回归测试直接
+/// 引用本仓库这一行做语料），0.6.1 于是读得下整棵树：130/130 全解析，
+/// unreliable 0。
 ///
 /// 于是「当前版本已验证」不再由「同一份字节」兜底，改由**活着的绊线**兜底：
 /// 4 条已知设计仍被认出来、0 条未预期、三条 `mbti` 消息原文仍逐字匹配
@@ -132,7 +149,7 @@ pub fn render_report() -> String {
   let lines : Array[String] = [
     "# 自审计（三鉴）：主体机当程序读",
     "",
-    "依赖：`riantr/moonbit_static_analysis@0.5.3`——它的 moon.mod 把本仓库点名",
+    "依赖：`riantr/moonbit_static_analysis@0.6.1`——它的 moon.mod 把本仓库点名",
     "为参考消费者。三鉴（「鉴」兼照镜与审察）：结构鉴（状态即绑定）／类型鉴",
     "（注解即契约）／行为鉴（历程抽象执行）。出处层：模型整理——被审的**表**",
     "是原文直述，审计的**工具**是外部库。",
@@ -152,7 +169,7 @@ pub fn render_report() -> String {
     lines.push("已知设计：无")
   } else {
     lines.push(
-      "已知设计（\{known.length()} 条，出处层：设计使然——`riantr/moonbit_static_analysis@0.5.3` 审计已验证）：",
+      "已知设计（\{known.length()} 条，出处层：设计使然——`riantr/moonbit_static_analysis@0.6.1` 审计已验证）：",
     )
     for f in known {
       lines.push("- \{f.message}")

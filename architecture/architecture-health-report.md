@@ -112,10 +112,10 @@
 |----------|---------|---------|-------|
 | `moon.mod:3` | `0.1.35` | Module version | ✓ |
 | `plugin/vendor/BUILD.json:3` | `0.1.35` | Bundled snapshot built from this module version | ✓ |
-| `plugin/.minimax-plugin/plugin.json:5` | `0.3.10` | Plugin SemVer (independent) | ✓ |
-| `plugin/server.mjs:31` (SERVER_VERSION) | `0.3.10` | Must match plugin.json | ✓ |
+| `plugin/.minimax-plugin/plugin.json:5` | `0.3.11` | Plugin SemVer (independent) | ✓ |
+| `plugin/server.mjs:31` (SERVER_VERSION) | `0.3.11` | Must match plugin.json | ✓ |
 
-Two independent version tracks (module 0.1.35, plugin 0.3.10) — both internally consistent.
+Two independent version tracks (module 0.1.35, plugin 0.3.11) — both internally consistent.
 
 ---
 

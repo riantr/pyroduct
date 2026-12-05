@@ -158,8 +158,17 @@ pub fn render_algebra_report() -> String {
     "- 确定化 ↔ 不需要：迁移表生来确定（触发粒度，is_deterministic 已锁定）；非确定只在槽粒度；",
   )
   let (count, classes) = minimal_quotient()
+  let is_min = count == all_states().length()
+  // 三对孪生的名字先单独算出来，再由 if 决定说哪一支。原先它藏在一个**双层插值**
+  // 里（插值里再套 if、if 的 else 里再套插值），静态分析器看不见 `classes`
+  // 被用过，于是报了一条「局部变量未使用」——它确实被用了，只是藏得太深。
+  let twins = classes.join("；")
+  let mut detail = "没有两个位置共享同一个未来轮廓"
+  if !is_min {
+    detail = "三对孪生（成双是设计）：\{twins}——原文以不同触发区分其来处，机器以相同行为识别其去处"
+  }
   lines.push(
-    "- 最小化 ↔ is_minimal：\{count == all_states().length()}——分区细化：\{if count == all_states().length() { "没有两个位置共享同一个未来轮廓" } else { "三对孪生（成双是设计）：\{classes.join("；")}——原文以不同触发区分其来处，机器以相同行为识别其去处" }}；",
+    "- 最小化 ↔ is_minimal：\{is_min}——分区细化：\{detail}；",
   )
   lines.push(
     "- 全局错误态（err）↔ Block 缺口：不接住未预期输入，\{gaps().length()} 处无路如实说出口——缺口即诚实版错误态；",

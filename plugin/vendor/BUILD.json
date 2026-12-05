@@ -6,8 +6,8 @@
   "buildCommand": "moon build --target js",
   "sourcePath": "_build/js/debug/build/cmd/jsoncli/jsoncli.js",
   "target": "js",
-  "bytes": 1908379,
-  "bundleSha256": "475fbd5a81a8d0076424203220bddcf9491b90bd76f51fe984108c9abb53d297",
+  "bytes": 1908327,
+  "bundleSha256": "f3b7ed99b0b0c9ea62a9a1af0943d59cac10d3ee06d070dbe96cd9fb45d956c4",
   "note": "jsoncli is a pure spawner bridge: one JSON request argument {kind} in, one JSON reply line {ok,kind,rendered,faces} out. All model semantics stay in MoonBit and are gated with the module itself.",
   "pinRule": "bundleSha256 and bytes are asserted by tools/validate-plugin.mjs: the model semantics live inside this bundle, so an edited or stale copy must fail loudly rather than be discovered at the next release. tools/update-bundle.mjs rewrites all three fields together."
 }

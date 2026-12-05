@@ -63,7 +63,7 @@
   `cmd/coord`（native 落盘）与 `tools/ifacescan`／`cmd/ifacescan`（`.mbti` 漂移
   绊线，native）；`riantr/moonbit_doubleML@0.164.66` → `dmlref` /
   `causal`；`riantr/snn_mbt@0.166.2` → `snnref`（native）；
-  `riantr/moonbit_static_analysis@0.5.3` → `audit`。其余包只用官方
+  `riantr/moonbit_static_analysis@0.6.1` → `audit`。其余包只用官方
   `moonbitlang/*`。
 
 ## 你拿到什么

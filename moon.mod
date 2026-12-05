@@ -39,5 +39,5 @@ import {
   "moonbitlang/async@0.22.10",
   "riantr/moonbit_doubleML@0.164.66",
   "riantr/snn_mbt@0.166.2",
-  "riantr/moonbit_static_analysis@0.5.3",
+  "riantr/moonbit_static_analysis@0.6.1",
 }

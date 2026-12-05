@@ -171,7 +171,7 @@ python tools/validate_pin_copies.py   # asserts every `package@version` literal
                                        # in the tracked tree equals the pin it
                                        # copies (moon.mod for a pinned package,
                                        # the resolved tree for a transitive
-                                       # one). 61 literals, 19 files. Exit 0 if
+                                       # one). 60 literals, 19 files. Exit 0 if
                                        # they agree, 1 if any copy is stale.
 node plugin/tools/validate-plugin.mjs  # plugin anti-drift (the harness prints
                                        # its own count — do not transcribe it:
@@ -278,7 +278,7 @@ Six drift detectors run in CI on every push and PR:
 - **`python tools/validate_pin_copies.py`** — asserts every `package@version` literal in the
   tracked tree equals the version it copies: the pin in `moon.mod` for a pinned package, the
   resolved tree for a transitive one (`riantr/moonbit_image`, which `riantr/snn_mbt` pulls in).
-  There are 61 such literals across 19 files — both READMEs, `AGENTS.md`, the architecture DOT
+  There are 60 such literals across 19 files — both READMEs, `AGENTS.md`, the architecture DOT
   and DSL files, the package doc comments, the rendered face text, the plugin's face catalog and
   both skill copies — and nothing bound them to the pin. So bumping a pin, which the release
   policy does on every release, left the repository still saying the old version with a green
@@ -526,11 +526,12 @@ named toolchain, and the tree has to be measured on whatever is newest — which
   `moon fmt --check` under 0.1.20261126 changes **nothing** — 106 canonical copies written, 0
   diffs. So the "formatter moves between versions" hazard above did not fire this time. The two
   files this change added were checked against **both** formatters, and they agree.
-- **The analyser pin does not move with it.** `riantr/moonbit_static_analysis@0.5.3` states a
-  floor of moon 0.1.20261117 or later, which 0.1.20261126 satisfies, and the `audit` face —
-  the one face that *runs* the analyser — renders under moonc v1.0.0-rc1. The coupling rule
-  ("a dependency's stated floor gates the order") gates the analyser *upward*; a toolchain
-  that moves forward under a satisfied floor is not a coupled migration.
+- **The analyser pin did not move with it.** The analyser then pinned (0.5.3, moved later the
+  same day — see the next section) states a floor of moon 0.1.20261117 or later, which
+  0.1.20261126 satisfies, and the `audit` face — the one face that *runs* the analyser —
+  renders under moonc v1.0.0-rc1. The coupling rule ("a dependency's stated floor gates the
+  order") gates the analyser *upward*; a toolchain that moves forward under a satisfied floor
+  is not a coupled migration.
 - **The tests and the faces are the same.** 253/253 wasm on both toolchains, the five native
   packages green on both, and all 31 rendered faces byte-identical before and after this
   change on both.
@@ -544,6 +545,91 @@ and a code change cannot share one bundle: the bundle would otherwise say it was
 a tree that no longer exists. `tools/ci_plugin_gate.sh` builds a fresh bundle and demotes
 sha/bytes to a warning while keeping the behavioural suite fatal, so the pin is never
 "fixed" from CI — it is re-pinned from the checkout, on purpose.
+
+### The analyser pin moved the same day: 0.5.3 → 0.6.1 (2026-12-05)
+
+A QA pass with `moonx riantr/moonbit_static_analysis@latest` found what the section above
+could not see: **the pinned analyser could not read this tree.** On the same sources,
+
+```text
+pinned 0.5.3   PARSED 129/130 (99.2%)  PARTIAL ./evolution/gate.mbt
+               read up to line 127, 2 after it not shown
+               actionable=1  notices=519  unreliable=2  unchecked=2407
+latest 0.6.1   PARSED 130/130 (100.0%)
+               actionable=1  notices=521  unreliable=0  unchecked=2407
+```
+
+`evolution/gate.mbt` is **204 lines**, so the unread tail was lines 128–204 — the score,
+the constitutional check, the backdating branch. **An unreadable file is not a finding, it
+is a silence**, and it was this tree's entire unreadable count. The construct is one line,
+`gate.mbt:127`:
+
+```moonbit
+let (objective, causal) : (Objective, CausalPlan?) = match criterion {
+```
+
+**The fix was released for exactly this line, and it says so.** 0.5.4's increment 0640
+("a `let` pattern could carry a type annotation, and three of the four paths never asked")
+took pyroduct's `evolution/gate.mbt` as its corpus shape — the test file quotes the line
+verbatim — and the changelog records the measurement both ways: with the parser change
+reverted `UnusedParam=1339`, in place `1338`. The defect was an **entry point, not a
+rule**: the plain binding path had read an annotation for years, but the tuple / struct /
+constructor *pattern* paths went straight from the pattern to `expect(TAssign)`.
+
+**The re-pin does not move any verdict, and that is measured, not assumed.** A
+file-by-file hash comparison of the two published zips (572 files → 591 files):
+
+- **527 files byte-identical**, 45 changed, 19 added;
+- the **four judgment files are unchanged** — `statecheck.mbt` (`b4348fc6f42d`),
+  `report.mbt` (`c10ebe28dc1a`), `core.mbt` (`6f6ee3ef6d30`), `moonfiles.mbt`
+  (`a9225d1f3b84`) — plus their four `pkg.generated.mbti`: **eight files, all
+  byte-identical**;
+- what changed is the **reading layer**: `parser.mbt`, `ast.mbt`, `interp.mbt`,
+  `pipeline.mbt`, plus a new `types/typegraph.mbt`.
+
+So the four findings the `audit` face reports as 已知设计 are the *same four*, read by
+byte-identical code, and the face differs only in the two version strings it quotes —
+measured by rendering all 31 faces from the source and from the shipped bundle.
+
+**Every number in the QA reconciles, and each delta belongs to one change.** The re-pin
+added **2 notices and 0 unchecked calls**; both notices are in `evolution/gate.mbt`, at
+**line 127** (the annotated `let` pattern) and **line 162** (an `if` expression) — lines
+that used to sit in the unread tail. They are `MSA-001` notices saying *"it was read but
+not analysed"*, which is the analyser's own discipline: a skip is recorded so a reader
+cannot come away believing it was checked. `unreliable` 2 → 0 is the same fact seen from
+the other side.
+
+**The one actionable finding was a false positive, and flattening it was the fix.** 0.6.1
+reported `src/algebra.mbt:160 UnusedLocal 'classes'`; `classes` *is* used, inside a
+doubly-nested interpolation with an `if` in it. Hoisting the interpolation made it
+`actionable=0`:
+
+```moonbit
+let is_min = ...                                    // were inline
+let twins = classes.join("；")
+let mut detail = "没有两个位置共享同一个未来轮廓"
+if !is_min {
+  detail = "三对孪生（成双是设计）：\{twins}——…"
+}
+```
+
+Readability was the point; the analyser's silence was the receipt. The rendered `algebra`
+face is **byte-identical** before and after (2188 bytes, sha `733bddaa115d41df`), because
+no value and no string moved. The flatten added **3 unchecked calls, all in that file**
+(39 → 42, and 2407 → 2410 tree-wide) — named bindings are call sites, and named call sites
+are counted.
+
+**The bundle and the plugin moved with it.** The `audit` face quotes the analyser's
+version, so the shipped snapshot was stale the moment the pin moved. Re-pinned from the
+checkout: **1908327 bytes, sha `f3b7ed99b0b0…`**, still
+`moon 0.1.20261126 / moonc v1.0.0-rc1+3c0520448`. Plugin SemVer **0.3.10 → 0.3.11**
+(`plugin.json` = `SERVER_VERSION`, as the validator requires).
+
+**Final QA on the finished tree:** `PARSED 130/130`, **`actionable=0`**, `unreliable=0`,
+`withheld=0`, 521 notices — all of them accounted for: 431 aggregated by kind, plus 90
+printed, being 74 `ParseError` subset notices and 16 `UndefinedName` notices that are all
+`@dml.*`. `riantr/moonbit_doubleML` ships **0** `.mbti`, so those names are a visibility
+limit of the artifact, not a defect in this tree.
 
 ## MiniMax Code plugin (`plugin/`)
 
@@ -648,7 +734,7 @@ package's purpose — those comments are package-level docs, keep them accurate.
   (spike-sediment experiment, cross-check only). `snn_mbt` declares native as its only
   target, so `snnref` and `examples/sediment` are `+native`: the wasm gate skips them,
   run `moon test --target native snnref` separately.
-- `riantr/moonbit_static_analysis@0.5.3` — sole consumer `audit` (three-lens
+- `riantr/moonbit_static_analysis@0.6.1` — sole consumer `audit` (three-lens
   static audit of the subject machine: the library's moon.mod names pyroduct
   its reference consumer; `src` stays zero-import — `audit` converts the real
   tables into a plain-data `MachineSpec` above it).

@@ -171,7 +171,7 @@ python tools/validate_pin_copies.py   # asserts every `package@version` literal
                                        # in the tracked tree equals the pin it
                                        # copies (moon.mod for a pinned package,
                                        # the resolved tree for a transitive
-                                       # one). 60 literals, 19 files. Exit 0 if
+                                       # one). 61 literals, 19 files. Exit 0 if
                                        # they agree, 1 if any copy is stale.
 node plugin/tools/validate-plugin.mjs  # plugin anti-drift (the harness prints
                                        # its own count — do not transcribe it:
@@ -278,7 +278,7 @@ Six drift detectors run in CI on every push and PR:
 - **`python tools/validate_pin_copies.py`** — asserts every `package@version` literal in the
   tracked tree equals the version it copies: the pin in `moon.mod` for a pinned package, the
   resolved tree for a transitive one (`riantr/moonbit_image`, which `riantr/snn_mbt` pulls in).
-  There are 60 such literals across 19 files — both READMEs, `AGENTS.md`, the architecture DOT
+  There are 61 such literals across 19 files — both READMEs, `AGENTS.md`, the architecture DOT
   and DSL files, the package doc comments, the rendered face text, the plugin's face catalog and
   both skill copies — and nothing bound them to the pin. So bumping a pin, which the release
   policy does on every release, left the repository still saying the old version with a green
@@ -498,6 +498,52 @@ whether the analyzer had ever been run on that machine. Both now count the modul
 tracked files (plus untracked-but-not-ignored ones), so the answer is the same on every
 machine: `git ls-files` decides what is ignored, and this script does not re-implement
 an ignore matcher.
+
+### moon 0.1.20261126 (migrated 2026-12-05)
+
+The toolchain moved under the tree again: moon 0.1.20261126 (build `ccd306a`, 2026-11-26)
+brings moonc **v1.0.0-rc1**+3c0520448, where the tree had been measured on moon 0.1.20261119
+with moonc v0.10.22+124d61d05. This time the move did not announce itself through a
+deprecation — the tree still compiles clean — but it did announce itself through **CI**: the
+"Install moon" step downloads `latest`, the runner got 0.1.20261126, and the `MOON_VERSION`
+assertion fired with *"this tree was measured on moon 0.1.20261119; the runner has
+0.1.20261126"*. That is the assertion doing its job: the gate went red with a message naming
+both versions instead of quietly changing what "the gate passed" means.
+
+**The pin cannot be kept, and that is not a workaround.** The install script *does* take a
+version — `MOONBIT_INSTALL_VERSION`, or the version as the first argument, which becomes
+`binaries/$version/moonbit-$target.tar.gz` — so the path exists. The server refuses it:
+re-measured 2026-12-05, `binaries/0.1.20261119/…` and `binaries/0.1.20261126/…` both answer
+**403** (as do the matching `cores/core-<version>.tar.gz`), while `binaries/latest` answers
+**206**. The same is true of the local toolchain manager: `~/.moonup/downloads/index.json`
+publishes *channels* (`latest`, `nightly`), not versions. So there is no reachable source for a
+named toolchain, and the tree has to be measured on whatever is newest — which is why
+`MOON_VERSION` is an **assertion about what was measured**, not a download instruction.
+
+**What it did not touch**, measured rather than argued:
+
+- **The formatter's scope is zero files.** The tree was formatted by 0.1.20261119 and
+  `moon fmt --check` under 0.1.20261126 changes **nothing** — 106 canonical copies written, 0
+  diffs. So the "formatter moves between versions" hazard above did not fire this time. The two
+  files this change added were checked against **both** formatters, and they agree.
+- **The analyser pin does not move with it.** `riantr/moonbit_static_analysis@0.5.3` states a
+  floor of moon 0.1.20261117 or later, which 0.1.20261126 satisfies, and the `audit` face —
+  the one face that *runs* the analyser — renders under moonc v1.0.0-rc1. The coupling rule
+  ("a dependency's stated floor gates the order") gates the analyser *upward*; a toolchain
+  that moves forward under a satisfied floor is not a coupled migration.
+- **The tests and the faces are the same.** 253/253 wasm on both toolchains, the five native
+  packages green on both, and all 31 rendered faces byte-identical before and after this
+  change on both.
+
+**The bundle had to be rebuilt, and that is the visible part.** `cmd/jsoncli` imports
+`coordinator`, so the shipped snapshot embeds the compiled module: the bytes move with the
+toolchain, not only with the fix (1908379 bytes, sha `475fbd5a81a8…`, builtWith
+`moon 0.1.20261126 / moonc v1.0.0-rc1+3c0520448`). The rule is unchanged — the artifact is
+built by the toolchain the tree pins, so CI can reproduce it — but it means a toolchain move
+and a code change cannot share one bundle: the bundle would otherwise say it was built against
+a tree that no longer exists. `tools/ci_plugin_gate.sh` builds a fresh bundle and demotes
+sha/bytes to a warning while keeping the behavioural suite fatal, so the pin is never
+"fixed" from CI — it is re-pinned from the checkout, on purpose.
 
 ## MiniMax Code plugin (`plugin/`)
 

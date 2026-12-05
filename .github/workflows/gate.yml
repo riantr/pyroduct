@@ -46,20 +46,24 @@ jobs:
         # CANNOT name a version: every versioned path under
         # cli.moonbitlang.com/binaries/<version>/ answers 403 (measured
         # 2026-10-24 for 0.1.20261016 and 0.1.20261023, with and without the
-        # build hash), while `binaries/latest` and `cores/core-latest` answer
-        # 206. So the script always installs whatever is newest, and the tree
-        # would be measured on a moving toolchain -- which is exactly how
-        # 0.1.20261012's `Int` -> `Int32` rewrite turned a green run into a
-        # red one with no edit of our own.
+        # build hash; re-measured 2026-12-05 for 0.1.20261119 and
+        # 0.1.20261126 -- still 403, while `binaries/latest` and
+        # `cores/core-latest` answer 206). The install script itself DOES take
+        # a version (`MOONBIT_INSTALL_VERSION`, or the first argument), so the
+        # path is there -- it is the server that refuses. So the script always
+        # installs whatever is newest, and the tree would be measured on a
+        # moving toolchain -- which is exactly how 0.1.20261012's `Int` ->
+        # `Int32` rewrite turned a green run into a red one with no edit of
+        # our own.
         #
         # What the install can do is SAY which version this release was measured
         # on, and fail when the runner disagrees. A toolchain that moved under
         # the release then turns the gate red with a message naming both
         # versions, instead of silently changing what "the gate passed" means.
         # The local toolchain on the day of this measurement was
-        # moon 0.1.20261119 (build 738607b) with moonc v0.10.22+124d61d05.
+        # moon 0.1.20261126 (build ccd306a) with moonc v1.0.0-rc1+3c0520448.
         env:
-          MOON_VERSION: "0.1.20261119"
+          MOON_VERSION: "0.1.20261126"
         run: |
           set -euo pipefail
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash

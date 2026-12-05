@@ -112,9 +112,9 @@
 | Install path | `~/.minimax/plugins/pyroduct-model/` | `plugin/tools/sync-install.mjs:42` |
 | MCP config | `pyroduct.mcp.json` | `plugin/.minimax-plugin/plugin.json:14` |
 | MCP server | `server.mjs` (stdio JSON-RPC) | `plugin/pyroduct.mcp.json:5-8` |
-| Bridge | `vendor/jsoncli.js` (1.88 MB) | `plugin/vendor/BUILD.json:4,9` |
+| Bridge | `vendor/jsoncli.js` (1.91 MB) | `plugin/vendor/BUILD.json:4,9` |
 | Pin | SHA-256 in `vendor/BUILD.json` | `plugin/vendor/BUILD.json:10` |
-| Built with | `moon 0.1.20261119 / moonc v0.10.22+124d61d05` | `plugin/vendor/BUILD.json:5` |
+| Built with | `moon 0.1.20261126 / moonc v1.0.0-rc1+3c0520448` | `plugin/vendor/BUILD.json:5` |
 
 **Deployment steps** (manual):
 1. `node plugin/tools/update-bundle.mjs <checkout>` — rebuild bridge, re-pin SHA-256, run validate-plugin.mjs

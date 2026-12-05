@@ -111,6 +111,50 @@ test "内容记忆：发现可追溯，且保留被取代的历史" {
 }
 
 ///|
+test "取代链成环时停得住：读一个坏掉的结构不该把进程挂住" {
+  let rt = run_demo(1)
+  let f0 = rt.notebook.findings[0]
+  // 0 取代 1、1 取代 0：这条链自己咬住了自己
+  let nb = @coordinator.Notebook::new()
+  ignore(nb.add({ ..f0, id: 0, supersedes: Some(1), at: 1, }))
+  ignore(nb.add({ ..f0, id: 0, supersedes: Some(0), at: 2, }))
+  let chain = nb.history(0)
+  // 停在环闭合处：走过的 id 不再走第二遍，链里也不出现重复的 id
+  assert_eq(chain.length(), 2)
+  assert_eq(chain[0], 0)
+  assert_eq(chain[1], 1)
+}
+
+///|
+test "合法的取代链不被截断" {
+  let rt = run_demo(1)
+  let f0 = rt.notebook.findings[0]
+  // 0 是根、1 取代 0、2 取代 1：一条三步的合法世系
+  let nb = @coordinator.Notebook::new()
+  ignore(nb.add({ ..f0, id: 0, supersedes: None, at: 1, }))
+  ignore(nb.add({ ..f0, id: 0, supersedes: Some(0), at: 2, }))
+  ignore(nb.add({ ..f0, id: 0, supersedes: Some(1), at: 3, }))
+  let chain = nb.history(2)
+  assert_eq(chain.length(), 3)
+  assert_eq(chain[0], 2)
+  assert_eq(chain[1], 1)
+  assert_eq(chain[2], 0)
+}
+
+///|
+test "坏检查点里的成环取代链也走得完" {
+  // 一份手改坏的检查点：finding 0 取代 1、finding 1 取代 0。
+  // 取代指针是**文件里带来的**，所以这条环是从文件走进来的。
+  let text = "finding\t0\t0\ttruth\tduring\t0\t0\tsupp\t1\t0\t1\t甲\nfinding\t1\t0\ttruth\tduring\t0\t0\tsupp\t0\t0\t2\t乙"
+  let nb = @coordinator.parse_notebook(text)
+  assert_eq(nb.findings.length(), 2)
+  let chain = nb.history(0)
+  assert_eq(chain.length(), 2)
+  assert_eq(chain[0], 0)
+  assert_eq(chain[1], 1)
+}
+
+///|
 test "决策段：缺一即拒，交付恒带可修订与重开条件" {
   let delib : @coordinator.Deliberation = {
     question: 0,

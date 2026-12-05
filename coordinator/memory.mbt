@@ -107,19 +107,40 @@ pub fn Notebook::current(self : Notebook, question : Int32) -> Finding? {
 
 ///|
 /// 追溯一条发现「取代了谁」的链（内容记忆的关键：被推翻的历史也在）。
+///
+/// 向上走有**两道闸**，缺一道就可能挂住。`supersedes` 是**指针**，而指针是文件里
+/// 带来的（`parse_notebook_checked` 原样收下）：一份手改过或旧版写坏的检查点可以
+/// 让它指回自己。没有闸，走这条链就是死循环——而**读一个坏掉的结构不该把进程挂住**
+/// （与 `Ledger::ancestry` 同一个道理：账本的父指针是下标，笔记本的取代指针是 id，
+/// 两者都可能被写坏）。
+///
+/// 第一道是**见过的 id 不再走第二遍**：链停在它绕回来的地方，也就是这条链真正闭合
+/// 的那一环。第二道是**步数上限**：一条合法的链里每条发现至多出现一次，所以链长不过
+/// 笔记本的条数。两道闸**各自**都能让这条函数终止——第一道坏了第二道还在，反过来也
+/// 一样，所以对任何输入它都回来。
+///
+/// 链被截断时不假装它是一条完整世系：它就是到这儿为止的那一段。
 pub fn Notebook::history(self : Notebook, id : Int32) -> Array[Int32] {
   let out : Array[Int32] = []
+  let seen : Array[Int32] = []
   let mut cur : Int32? = Some(id)
+  let mut steps = 0
   let mut go = true
-  while go {
+  while go && steps <= self.findings.length() {
     match cur {
-      Some(c) => {
-        out.push(c)
-        cur = match self.find(c) {
-          Some(f) => f.supersedes
-          None => None
+      Some(c) =>
+        if seen.contains(c) {
+          // 绕回来了：这条链自己咬住了自己。到此为止。
+          go = false
+        } else {
+          seen.push(c)
+          out.push(c)
+          cur = match self.find(c) {
+            Some(f) => f.supersedes
+            None => None
+          }
+          steps += 1
         }
-      }
       None => go = false
     }
   }

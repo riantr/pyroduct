@@ -12,7 +12,7 @@ Long-form context lives in `README.mbt.md` (English) and `README.zh.mbt.md`
 
 ```console
 moon test                              # all tests (default target: wasm); currently
-                                       # 250/250 on wasm + 2 snnref on native
+                                       # 253/253 on wasm + 2 snnref on native
                                        # + 4 ifacescan on native
 moon test --target native snnref       # spike-sediment experiment (native only)
 moon test --target native tools/ifacescan  # .mbti drift tripwire (native only)
@@ -493,7 +493,7 @@ written down:**
 The same class of defect showed up in the **test count**: the plugin harness and
 `tools/validate_readme_facts.py` counted wasm test functions by walking the filesystem,
 and the fetched dependency tree carries **4675** test functions of its own — so the
-harness reported 4925 where the truth is 250, and the number it reported depended on
+harness reported 4925 where the truth was 250, and the number it reported depended on
 whether the analyzer had ever been run on that machine. Both now count the module's own
 tracked files (plus untracked-but-not-ignored ones), so the answer is the same on every
 machine: `git ls-files` decides what is ignored, and this script does not re-implement

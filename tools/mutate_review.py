@@ -696,6 +696,34 @@ REPLAY = [
     ),
 ]
 
+# 内容记忆层。审的是「读一个坏掉的结构会不会挂住」：`supersedes` 是**文件里带来的**
+# 指针，一份手改坏或旧版写坏的检查点可以让它指回自己，而没有闸时走这条链就是死循环。
+# `Notebook::history` 因此有**两道闸**：一道认出「这个 id 走过了」（环即止），一道是
+# 步数上限（一条合法的链里每条发现至多出现一次，所以链长不过笔记本的条数）。
+#
+# 两条都必须能**红**，而不能是「跑不完」：变异表跑的是全量测试，harness **没有超时**
+# ——一条把闸拆得只剩一道的变异如果让测试挂住，harness 自己就挂住了，那不叫抓取，
+# 那叫把门禁带进死循环。所以下面两条各自只拆**一道**闸：拆掉环闸时步数上限还在
+# （链被截成 [0,1,0]，判据看得见重复的 id），拆掉步数上限时环闸还在（合法的世系被
+# 拦腰截断，判据看得见少掉的那一环）。
+#
+# 编号用 H（history），不与别的组撞：loop 组已经占了 M1–M9，而一个编号在留档里指两件
+# 事，审计的人按编号去查就会拿到两个答案——判据看起来清楚，其实读不出来。
+MEMORY = [
+    (
+        "H1 取代链的环没被认出来（同一个 id 走两遍也不停）",
+        "coordinator/memory.mbt",
+        "        if seen.contains(c) {",
+        "        if false {",
+    ),
+    (
+        "H2 取代链的步数上限太紧（合法的世系被拦腰截断）",
+        "coordinator/memory.mbt",
+        "  while go && steps <= self.findings.length() {",
+        "  while go && steps <= self.findings.length() / 2 {",
+    ),
+]
+
 # 「另一根轴」组。审的是 `exitable_slots`／`moving_slots`／`undecided_at` 这三条
 # 新查询：它们答的是**表的事实**，而下游（`riantr/MAKED`）曾经把这三件事在自
 # 己的数据副本上重建了一遍。判据是拿**独立枚举**对着核的，所以这里每一条都要
@@ -758,6 +786,7 @@ GROUPS = {
     "deontic": DEONTIC,
     "contract": CONTRACT,
     "replay": REPLAY,
+    "memory": MEMORY,
     "axis": AXIS,
     # 单条复查用的别名，**不进默认跑**：它与 loop5 里的一条重复，默认跑带上
     # 就会在留档里出现两行同名的判定，看起来像跑了两次。
@@ -776,6 +805,7 @@ DEFAULT_GROUPS = [
     "deontic",
     "contract",
     "replay",
+    "memory",
     "axis",
 ]
 

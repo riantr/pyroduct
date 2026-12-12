@@ -91,19 +91,32 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Install moon
-        # The toolchain this release was measured on. The install CANNOT name
-        # a version -- every versioned path under
-        # cli.moonbitlang.com/binaries/<version>/ answers 403 (measured
-        # 2026-10-24; re-measured 2026-12-05 for 0.1.20261119 and
-        # 0.1.20261126 -- still 403) while `binaries/latest` answers 206 --
-        # so the script always installs the newest, and the release would be
-        # published from a toolchain nobody measured it on. Asserting the
-        # version turns that silent drift into a red run that names both
-        # versions.
+        # POLICY: this tree always follows the LATEST toolchain, and
+        # MOON_VERSION always names it. A release is measured on what the
+        # runner will actually get, so this file moves in the same commit as
+        # the toolchain rather than holding an old build.
+        #
+        # CORRECTION (re-measured 2026-12-12). This comment used to say the
+        # install CANNOT name a version, on the evidence that every versioned
+        # path under cli.moonbitlang.com/binaries/<version>/ answers 403. The
+        # premise was wrong -- not the server, the IDENTIFIER. A moon
+        # date-version is not a path component, so it probes a path that does
+        # not exist:
+        #
+        #   binaries/0.1.20261207/moonbit-linux-x86_64.tar.gz          403
+        #   binaries/latest/moonbit-linux-x86_64.tar.gz                 200
+        #   binaries/1.0.0-rc2+ca74ebe6d/moonbit-linux-x86_64.tar.gz    200, 103 MB
+        #   cores/core-1.0.0-rc2+ca74ebe6d.tar.gz                       200, 2.9 MB
+        #
+        # The version the server serves is the CORE BUILD version (X.Y.Z+hash),
+        # and the installer already percent-encodes `+` as `%2B` itself, so
+        # MOONBIT_INSTALL_VERSION is a reachable pinned install. It is NOT used
+        # here by policy. Asserting the version turns silent drift into a red
+        # run that names both versions.
         # The local toolchain on the day of this measurement was
-        # moon 0.1.20261126 (build ccd306a) with moonc v1.0.0-rc1+3c0520448.
+        # moon 0.1.20261207 (build 454d7df) with moonc v1.0.0-rc2+ca74ebe6d.
         env:
-          MOON_VERSION: "0.1.20261126"
+          MOON_VERSION: "0.1.20261207"
         run: |
           set -euo pipefail
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash

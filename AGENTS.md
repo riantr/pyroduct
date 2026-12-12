@@ -392,9 +392,11 @@ Error: Failed to calculate build plan
   1: Cannot find import 'moonbitlang/core/abort' in riantr/pyroduct/cmd/coord@0.1.33
 ```
 
-**The pinned toolchain could not be kept.** Every versioned install path answers 403 —
-`cli.moonbitlang.com/binaries/<version>/…` and `cores/core-<version>.tar.gz` — including
-for the version being released (measured 2026-10-30). Only `binaries/latest` answers, so
+**The pinned toolchain could not be kept** — *a conclusion withdrawn on 2026-12-12: the 403
+belongs to the moon date-version, which is not a path component of the artifact URL. The
+pinnable identifier is the core build version; see "moon 0.1.20261207" below.* Every
+*date-versioned* install path answers 403 — `cli.moonbitlang.com/binaries/0.1.2026xxxx/…` —
+including for the version being released (measured 2026-10-30). `binaries/latest` answers, so
 the tree has to be measured on whatever is newest, and the `MOON_VERSION` assertion in the
 workflows is what turns that into a loud failure instead of a silent one. CI run
 `41071354720` is the measured example: it died at "Install moon" with
@@ -510,14 +512,17 @@ assertion fired with *"this tree was measured on moon 0.1.20261119; the runner h
 0.1.20261126"*. That is the assertion doing its job: the gate went red with a message naming
 both versions instead of quietly changing what "the gate passed" means.
 
-**The pin cannot be kept, and that is not a workaround.** The install script *does* take a
-version — `MOONBIT_INSTALL_VERSION`, or the version as the first argument, which becomes
-`binaries/$version/moonbit-$target.tar.gz` — so the path exists. The server refuses it:
-re-measured 2026-12-05, `binaries/0.1.20261119/…` and `binaries/0.1.20261126/…` both answer
-**403** (as do the matching `cores/core-<version>.tar.gz`), while `binaries/latest` answers
-**206**. The same is true of the local toolchain manager: `~/.moonup/downloads/index.json`
-publishes *channels* (`latest`, `nightly`), not versions. So there is no reachable source for a
-named toolchain, and the tree has to be measured on whatever is newest — which is why
+**The pin cannot be kept, and that is not a workaround.** *(WITHDRAWN 2026-12-12 — read the
+rest of this paragraph only as the reasoning of the day. The install script *does* take a
+version, and the versioned artifact path it builds is reachable: the identifier the server
+serves is the **core build** `X.Y.Z+hash`, not the moon date-version. The 403 below was
+measured on `binaries/0.1.2026xxxx/`, a path that does not exist. See "moon 0.1.20261207".)*
+The install script *does* take a version — `MOONBIT_INSTALL_VERSION`, or the version as the
+first argument, which becomes `binaries/$version/moonbit-$target.tar.gz`. The *date-version*
+form of that path answers 403: re-measured 2026-12-05, `binaries/0.1.20261119/…` and
+`binaries/0.1.20261126/…` both answer **403**, while `binaries/latest` answers **206**. The
+local toolchain manager publishes *channels* (`latest`, `nightly`) rather than a moon version,
+which is why chasing `latest` was the only route used at the time — which is why
 `MOON_VERSION` is an **assertion about what was measured**, not a download instruction.
 
 **What it did not touch**, measured rather than argued:
@@ -630,6 +635,55 @@ checkout: **1908327 bytes, sha `f3b7ed99b0b0…`**, still
 printed, being 74 `ParseError` subset notices and 16 `UndefinedName` notices that are all
 `@dml.*`. `riantr/moonbit_doubleML` ships **0** `.mbti`, so those names are a visibility
 limit of the artifact, not a defect in this tree.
+
+### moon 0.1.20261207 (migrated 2026-12-12)
+
+The toolchain moved under the tree a fourth time, and this time it cost a red run before
+anyone looked: moon 0.1.20261207 (build `454d7df`) brings moonc **v1.0.0-rc2**+ca74ebe6d,
+where the tree had been measured on 0.1.20261126 with moonc v1.0.0-rc1+3c0520448. The push
+that only re-pinned doubleML and async therefore failed in 16 s at *Install moon* with
+`this tree was measured on moon 0.1.20261126; the runner has 0.1.20261207` — the assertion
+doing its job on the very commit that believed it was touching dependency pins only.
+
+**Policy, stated once so it stops being re-litigated: always follow the latest toolchain, and
+`MOON_VERSION` always names it.** No old build is held. The tree is measured on what the
+runner will actually get, and the pin moves in the same commit as the toolchain.
+
+**What it did not touch, measured rather than argued.** Unlike the `derive(...)` move this one
+carried no deprecation, and the formatter did **not** move with it:
+
+- `moon check --deny-warn` clean, with no new warnings;
+- `moon fmt --check` **zero files differ** — 131 packages formatted, 0 diffs;
+- **253/253** wasm, the same number as on 0.1.20261126;
+- all five `+native` packages green (snnref 2/2, tools/ifacescan 4/4, three entrypoints exit 0);
+- **all 31 faces byte-identical** — including the *rc1-built bundle* against *rc2 source*
+  renders, which is the strongest form of the statement: rc1 → rc2 changed no rendered output.
+
+**The bundle had to be rebuilt, and that is where the move becomes visible.** rc2 emits
+different code for the same source: **1910144 bytes** (was 1908327, +1817), sha
+`d3a85c093ffc…`, `builtWith moon 0.1.20261207 / moonc v1.0.0-rc2+ca74ebe6d`. Plugin SemVer
+**0.3.12 → 0.3.13**.
+
+**A CORRECTION, because the premise every earlier move inherited was wrong.** The workflow
+comments and the two sections above say the same thing: the install cannot name a version,
+because every versioned path under `cli.moonbitlang.com/binaries/<version>/` answers 403, so
+"there is no reachable source for a named toolchain". The 403 is real; the **identifier** was
+wrong, so the probe asked for a path that does not exist:
+
+```text
+binaries/0.1.20261207/moonbit-linux-x86_64.tar.gz          403   <- date-version: not a path
+binaries/latest/moonbit-linux-x86_64.tar.gz                 200
+binaries/1.0.0-rc2+ca74ebe6d/moonbit-linux-x86_64.tar.gz    200, 103 437 072 bytes
+cores/core-1.0.0-rc2+ca74ebe6d.tar.gz                       200, 2 971 498 bytes
+```
+
+The version the server serves is the **core build version** (`X.Y.Z+hash`), and the installer
+already percent-encodes `+` as `%2B` itself, so a pinned install is reachable via
+`MOONBIT_INSTALL_VERSION`. It is **not used**, by the policy above — but "impossible" had to be
+withdrawn, because it made a real capability look absent across three migrations. (The first
+probe here also used `moonbit-x86_64-unknown-linux.tar.gz`; the installer's target is
+`linux-x86_64`. Two wrong path shapes, one wrong conclusion — the same failure shape the
+`.mbti` skip-list detector exists to prevent.)
 
 ## MiniMax Code plugin (`plugin/`)
 

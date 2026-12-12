@@ -27,8 +27,8 @@
 |------|-------|--------|
 | Trigger | push to master/main, PR | `.github/workflows/gate.yml:28-32` |
 | Runner | `ubuntu-latest` | `.github/workflows/gate.yml:36` |
-| Install | `curl -fsSL https://cli.moonbitlang.com/install/unix.sh \| bash` | `.github/workflows/gate.yml:44-53` |
-| Steps | `moon update` → `moon check --deny-warn` → `moon fmt --check` → `moon test --deny-warn` → `moon build --target js` → `moon build --target wasm` → native tests (5 packages) | `.github/workflows/gate.yml:55-126` |
+| Install | `curl -fsSL https://cli.moonbitlang.com/install/unix.sh \| bash` | `.github/workflows/gate.yml:44-63` |
+| Steps | `moon update` → `moon check --deny-warn` → `moon fmt --check` → `moon test --deny-warn` → `moon build --target js` → `moon build --target wasm` → native tests (5 packages) | `.github/workflows/gate.yml:65-136` |
 
 **Native packages gated explicitly** (lines 92-126):
 1. `moon test --target native snnref`
@@ -77,9 +77,9 @@
 
 | Target | Purpose | Output | Consumer | Evidence |
 |--------|---------|--------|----------|----------|
-| `wasm` | Registry artifact | `_build/wasm/...` | mooncakes.io, moonx, skills.mooncakes.io | `gate.yml:77-78`, `publish.yml:158` |
-| `js` | Plugin bridge | `_build/js/debug/build/cmd/jsoncli/jsoncli.js` | MiniMax plugin, DSH plugin | `gate.yml:74-75`, `publish.yml:157` |
-| `native` | Local tools/experiments | `_build/native/...` | Developer workstation, CI gate | `gate.yml:102-126` |
+| `wasm` | Registry artifact | `_build/wasm/...` | mooncakes.io, moonx, skills.mooncakes.io | `gate.yml:87-88`, `publish.yml:171` |
+| `js` | Plugin bridge | `_build/js/debug/build/cmd/jsoncli/jsoncli.js` | MiniMax plugin, DSH plugin | `gate.yml:84-85`, `publish.yml:170` |
+| `native` | Local tools/experiments | `_build/native/...` | Developer workstation, CI gate | `gate.yml:112-136` |
 
 **Source**: `moon.mod`, `AGENTS.md` "Commands" section.
 
@@ -89,7 +89,7 @@
 
 | Item | Value | Source |
 |------|-------|--------|
-| Registry | mooncakes.io | `moon.mod:1`, `publish.yml:204` |
+| Registry | mooncakes.io | `moon.mod:1`, `publish.yml:217` |
 | Module | `riantr/pyroduct` | `moon.mod:1` |
 | Version | `0.1.35` | `moon.mod:3` |
 | License | MIT | `moon.mod:9` |
@@ -108,13 +108,13 @@
 | Item | Value | Source |
 |------|-------|--------|
 | Plugin name | `pyroduct-model` | `plugin/.minimax-plugin/plugin.json:3` |
-| Plugin version | `0.3.11` | `plugin/.minimax-plugin/plugin.json:5` |
+| Plugin version | `0.3.13` | `plugin/.minimax-plugin/plugin.json:5` |
 | Install path | `~/.minimax/plugins/pyroduct-model/` | `plugin/tools/sync-install.mjs:42` |
 | MCP config | `pyroduct.mcp.json` | `plugin/.minimax-plugin/plugin.json:14` |
 | MCP server | `server.mjs` (stdio JSON-RPC) | `plugin/pyroduct.mcp.json:5-8` |
 | Bridge | `vendor/jsoncli.js` (1.91 MB) | `plugin/vendor/BUILD.json:4,9` |
 | Pin | SHA-256 in `vendor/BUILD.json` | `plugin/vendor/BUILD.json:10` |
-| Built with | `moon 0.1.20261126 / moonc v1.0.0-rc1+3c0520448` | `plugin/vendor/BUILD.json:5` |
+| Built with | `moon 0.1.20261207 / moonc v1.0.0-rc2+ca74ebe6d` | `plugin/vendor/BUILD.json:5` |
 
 **Deployment steps** (manual):
 1. `node plugin/tools/update-bundle.mjs <checkout>` — rebuild bridge, re-pin SHA-256, run validate-plugin.mjs
@@ -219,7 +219,7 @@
 | Secret | Location | Format | Purpose | Source |
 |--------|----------|--------|---------|--------|
 | `MOONCAKES_RIANTR_TOKEN` | GitHub Secret (repo settings) | JSON object: `{ "token": "...", "username": "riantr" }` | `moon publish` authentication | `publish.yml:86`, header comments |
-| `~/.moon/credentials.json` | Runner filesystem (ephemeral) | Same JSON object | Written from secret, removed by trap | `publish.yml:169-170` |
+| `~/.moon/credentials.json` | Runner filesystem (ephemeral) | Same JSON object | Written from secret, removed by trap | `publish.yml:182-183` |
 
 **Verification**: Actions → publish → Run workflow (dry run default) → token is validated against registry without publishing anything.
 
@@ -230,7 +230,7 @@
 | Boundary | Description | Evidence |
 |----------|-------------|----------|
 | Source → CI | GitHub Actions pulls from github remote | `gate.yml:38`, `publish.yml:91` |
-| CI → Registry | `moon publish` authenticates with credentials | `publish.yml:204` |
+| CI → Registry | `moon publish` authenticates with credentials | `publish.yml:217` |
 | Plugin → Bridge | MCP server spawns jsoncli.js as child process | `plugin/server.mjs:callBridge()` |
 | Bridge → Model | jsoncli.js calls `@pkg.render_xxx()` | `cmd/jsoncli/main.mbt:render_kind()` |
 | Checkout → Bundled | Fallback when `PYRODUCT_PROJECT_DIR` is unset or invalid | `plugin/server.mjs:resolveBridge()` |
@@ -241,8 +241,8 @@
 
 | Boundary | Direction | Protocol | Evidence |
 |----------|-----------|----------|----------|
-| GitHub Actions → mooncakes.io | Outbound | HTTPS | `publish.yml:204` |
-| GitHub Actions → cli.moonbitlang.com | Outbound | HTTPS | `gate.yml:46`, `publish.yml:96` |
+| GitHub Actions → mooncakes.io | Outbound | HTTPS | `publish.yml:217` |
+| GitHub Actions → cli.moonbitlang.com | Outbound | HTTPS | `gate.yml:56`, `publish.yml:109` |
 | MCP Server → jsoncli.js | Local | stdio (JSON-RPC) | `plugin/pyroduct.mcp.json:5-8` |
 | jsoncli.js → Model packages | In-process | Function calls | `cmd/jsoncli/main.mbt:render_kind()` |
 
@@ -255,8 +255,8 @@
 | Artifact | Built by | Pinned by | Validated by | Source |
 |----------|----------|-----------|--------------|--------|
 | `vendor/jsoncli.js` | `moon build --target js` | `vendor/BUILD.json` (SHA-256 + bytes) | `validate-plugin.mjs` | `plugin/tools/update-bundle.mjs` |
-| wasm registry artifact | `moon build --target wasm` | mooncakes.io (server-side) | `gate.yml` + `publish.yml` | `gate.yml:77-78` |
-| GitHub Release | `gh release create` | git tag | `publish.yml` | `publish.yml:206-215` |
+| wasm registry artifact | `moon build --target wasm` | mooncakes.io (server-side) | `gate.yml` + `publish.yml` | `gate.yml:87-88` |
+| GitHub Release | `gh release create` | git tag | `publish.yml` | `publish.yml:219-228` |
 
 ---
 

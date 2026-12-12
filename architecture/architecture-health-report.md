@@ -112,10 +112,10 @@
 |----------|---------|---------|-------|
 | `moon.mod:3` | `0.1.35` | Module version | ✓ |
 | `plugin/vendor/BUILD.json:3` | `0.1.35` | Bundled snapshot built from this module version | ✓ |
-| `plugin/.minimax-plugin/plugin.json:5` | `0.3.11` | Plugin SemVer (independent) | ✓ |
-| `plugin/server.mjs:31` (SERVER_VERSION) | `0.3.11` | Must match plugin.json | ✓ |
+| `plugin/.minimax-plugin/plugin.json:5` | `0.3.13` | Plugin SemVer (independent) | ✓ |
+| `plugin/server.mjs:31` (SERVER_VERSION) | `0.3.13` | Must match plugin.json | ✓ |
 
-Two independent version tracks (module 0.1.35, plugin 0.3.11) — both internally consistent.
+Two independent version tracks (module 0.1.35, plugin 0.3.13) — both internally consistent.
 
 ---
 
@@ -166,8 +166,8 @@ All 22 `moon.pkg` files checked. 37 of 39 dependency edges in the diagrams are c
 | Claim | Evidence | Match |
 |-------|----------|-------|
 | Dual remotes (Gitee + GitHub) | `git remote -v` | ✓ |
-| gate.yml runs 5 native packages explicitly | `.github/workflows/gate.yml:92-126` | ✓ |
-| publish.yml asserts moon.mod version = tag | `.github/workflows/publish.yml:108-123` | ✓ |
+| gate.yml runs 5 native packages explicitly | `.github/workflows/gate.yml:102-136` | ✓ |
+| publish.yml asserts moon.mod version = tag | `.github/workflows/publish.yml:121-136` | ✓ |
 | moon publish exit code unreliable (255 always) | `publish.yml` header, measured | ✓ |
 | Plugin bridge SHA-256 pinned | `plugin/vendor/BUILD.json:10` | ✓ |
 | Fallback marked with ⚠ warning | `plugin/server.mjs:callTool()` | ✓ |

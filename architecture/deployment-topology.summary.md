@@ -63,8 +63,8 @@ moon build --target js → update-bundle.mjs → sync-install.mjs push → valid
 | Item | Source | Confidence |
 |------|--------|------------|
 | 双远端（Gitee + GitHub） | `git remote -v`, `AGENTS.md` | high |
-| gate.yml 跑 5 个 native 包 | `.github/workflows/gate.yml:92-126` | high |
-| publish.yml 断言版本一致 | `.github/workflows/publish.yml:108-123` | high |
+| gate.yml 跑 5 个 native 包 | `.github/workflows/gate.yml:102-136` | high |
+| publish.yml 断言版本一致 | `.github/workflows/publish.yml:121-136` | high |
 | moon publish 退出码不可信 | `publish.yml` header (lines 17-27), 实测 | high |
 | 插件桥 SHA-256 钉住 | `plugin/vendor/BUILD.json`, `validate-plugin.mjs` | high |
 | 插件部署是手动的 | `plugin/tools/*.mjs` 注释, `AGENTS.md` | high |

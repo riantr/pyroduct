@@ -64,7 +64,7 @@ pyroduct 是一个**纯库/插件项目**，没有云托管、容器编排或微
 **风险等级**: 低（已测量并文档化）  
 **影响**: 如果按退出码判断发布成功/失败，会误判  
 **描述**: `moon publish` 的退出码在所有四种情况下都是 255（包括成功）。CI 用 `Server status:` 行判断，不用退出码。  
-**证据**: `publish.yml` header comments (lines 17-27)；`publish.yml:189-201` 用 bash pattern match 而非 `grep -q`（避免 pipefail 下的 SIGPIPE 问题）。  
+**证据**: `publish.yml` header comments (lines 17-27)；`publish.yml:202-214` 用 bash pattern match 而非 `grep -q`（避免 pipefail 下的 SIGPIPE 问题）。  
 **缓解**: 已文档化并实测；CI 断言状态行而非退出码。  
 **验证步骤**: `Actions → publish → Run workflow` (dry run) 验证 token 而不发布。
 
@@ -75,7 +75,7 @@ pyroduct 是一个**纯库/插件项目**，没有云托管、容器编排或微
 **风险等级**: 低（已显式处理）  
 **影响**: 如果 gate.yml 只跑 wasm 测试，5 个 native 包的回归会被静默跳过  
 **描述**: `snnref`、`tools/ifacescan`、`cmd/ifacescan`、`cmd/coord`、`examples/sediment` 都是 `+native`，wasm 目标跳过它们。`gate.yml` 显式列出每个 native 包的测试/运行命令。  
-**证据**: `gate.yml:92-126` 注释解释为什么不能 blanket `moon test --target native`（会把 entrypoint 包当 test target 构建）；`AGENTS.md` "CI" 节。  
+**证据**: `gate.yml:102-136` 注释解释为什么不能 blanket `moon test --target native`（会把 entrypoint 包当 test target 构建）；`AGENTS.md` "CI" 节。  
 **缓解**: gate.yml 显式命名所有 5 个 native 包；注释警告"新增第六个 +native 包必须同步加到 CI"。  
 **残余风险**: 如果新增 native 包但忘记加到 gate.yml，它的唯一执行就是某人的终端。  
 **验证步骤**: `grep -c "native ·" .github/workflows/gate.yml` 应返回 5。
@@ -98,7 +98,7 @@ pyroduct 是一个**纯库/插件项目**，没有云托管、容器编排或微
 **风险等级**: 低（已实测并文档化）  
 **影响**: `moon publish` 报 credentials 解析错误，发布失败  
 **描述**: Secret 的值必须是 `~/.moon/credentials.json` 的**完整内容**（JSON 对象），不是裸 token。如果只复制了 token 字段，`moon publish` 会报 `failed to parse credentials file`。  
-**证据**: `publish.yml` header comments (lines 11-16)；`publish.yml:169` 用 `printf '%s'` 写入文件。  
+**证据**: `publish.yml` header comments (lines 11-16)；`publish.yml:182` 用 `printf '%s'` 写入文件。  
 **缓解**: 已文档化；dry run 可以验证 token 而不发布。  
 **验证步骤**: `Actions → publish → Run workflow` (dry run) → 检查输出含 `Server status: 200` 或 `202`。
 
